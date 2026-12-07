@@ -229,6 +229,30 @@ export class HoppyClock extends EventTarget {
   }
 
   /**
+   * Read the clock MCU's internal (die) temperature.
+   *
+   * @returns {Promise<number|null>} Degrees Celsius, to 0.01 degrees, or null
+   *     when the device has no fresh sample or its firmware predates GET_TEMP
+   *     (both answer with an error status).
+   */
+  async getTemperature() {
+    let data;
+    try {
+      data = await this.command(CMD.GET_TEMP);
+    } catch (err) {
+      if (err instanceof DeviceError && err.status !== undefined) {
+        return null;
+      }
+      throw err;
+    }
+    if (data.length < 2) {
+      throw new DeviceError('GET_TEMP: short response');
+    }
+    // Signed 16-bit little-endian, in hundredths of a degree.
+    return new DataView(data.buffer, data.byteOffset, 2).getInt16(0, true) / 100;
+  }
+
+  /**
    * Read the daylight saving rule the clock is running on.
    *
    * @returns {Promise<{rule: import('./dst.js').DstRule|null,

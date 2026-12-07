@@ -89,6 +89,9 @@
         let out;
         if (cmd === 0x01) {
           out = frame(cmd, [0]);
+        } else if (cmd === 0x60) {
+          const centi = 3400 + Math.round(Math.random() * 60);
+          out = frame(cmd, [0, centi & 0xff, (centi >> 8) & 0xff]);
         } else if (cmd === 0x10) {
           [rtc.yy, rtc.mo, rtc.dd, rtc.wd, rtc.hh, rtc.mm, rtc.ss] = payload;
           // Daylight saving rule (8 B) + "on daylight time" flag, if sent.

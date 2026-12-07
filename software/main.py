@@ -10,6 +10,7 @@ Examples:
   python main.py ping                       # Ping the device (default port).
   python main.py -p COM3 ping               # Ping on a specific port.
   python main.py -p /dev/ttyACM0 get-time   # Read the clock (Linux port).
+  python main.py get-temp                   # Read the MCU die temperature.
   python main.py set-time                   # Sync device to local "now".
   python main.py set-time --no-dst          # ...without daylight saving.
   python main.py set-led 0 60 0 0           # LED index 0 -> red (r g b, 0-255).
@@ -99,6 +100,7 @@ CMD_SND_INFO = 0x43
 CMD_SND_PLAY = 0x44
 CMD_SND_STOP = 0x45
 CMD_WIPE = 0x50
+CMD_GET_TEMP = 0x60
 
 # Alarm record (must match manifest.h): 12 bytes, little-endian.
 # flags, day, h, m, s, timeout, sound, light, sound_fade_s, reserved(2).
@@ -411,6 +413,20 @@ def cmd_get_time(ser, args):
                 )
         return 0
     print("GET_TIME ->", _status(r))
+    return 1
+
+
+def cmd_get_temp(ser, args):
+    # The device replies with its previous sample and starts the next one, so
+    # the first request only primes it and the second reads a fresh sample.
+    txn(ser, CMD_GET_TEMP)
+    r = txn(ser, CMD_GET_TEMP)
+    # Reply: status, then int16 LE hundredths of a degree C.
+    if r and ok(r[1]) and len(r[1]) >= 3:
+        (centi,) = struct.unpack_from("<h", r[1], 1)
+        print(f"GET_TEMP -> {centi / 100:.2f} C (MCU die)")
+        return 0
+    print("GET_TEMP ->", _status(r), "(no fresh sample, or older firmware)")
     return 1
 
 
@@ -1042,6 +1058,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("get-time", help="read the RTC back").set_defaults(
         func=cmd_get_time
     )
+    sub.add_parser(
+        "get-temp", help="read the MCU internal (die) temperature"
+    ).set_defaults(func=cmd_get_temp)
 
     led = sub.add_parser("set-led", help="set an LED colour")
     led.add_argument("index", type=int, help="LED index")
