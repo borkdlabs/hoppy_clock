@@ -38,6 +38,7 @@ export const CMD = {
   SND_PLAY: 0x44,
   SND_STOP: 0x45,
   WIPE: 0x50,
+  GET_TEMP: 0x60,
 };
 
 /** Reverse lookup for log lines, e.g. 0x10 -> "SET_TIME". */

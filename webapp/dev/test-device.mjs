@@ -20,6 +20,7 @@ function fakePort({
                     splitEvery = 3,
                     config = null,
                     commitDelayMs = 0,
+                    tempCentiC = 3412,
                   } = {}) {
   let enqueue;
   const rtc = {yy: 20, mo: 1, dd: 1, wd: 3, hh: 0, mm: 0, ss: 0};
@@ -76,7 +77,10 @@ function fakePort({
         if (cmd === dropCommand) return; // Simulate a lost command.
         if (cmd === errorCommand) return respond(cmd, [1]); // Forced failure.
 
-        if (cmd === CMD.PING) respond(cmd, [0]); else if (cmd === CMD.SET_TIME) {
+        if (cmd === CMD.PING) respond(cmd, [0]); else if (cmd === CMD.GET_TEMP) {
+          // null = no fresh sample (or pre-GET_TEMP firmware): status only.
+          respond(cmd, tempCentiC === null ? [1] : [0, tempCentiC & 0xff, (tempCentiC >> 8) & 0xff]);
+        } else if (cmd === CMD.SET_TIME) {
           [rtc.yy, rtc.mo, rtc.dd, rtc.wd, rtc.hh, rtc.mm, rtc.ss] = payload;
           // Daylight saving rule (8 B) + "on daylight time" flag, if sent.
           dst.splice(0, 9, ...(payload.length === 16 ? payload.subarray(7) : new Array(9).fill(0)));
@@ -220,6 +224,22 @@ const check = (name, pass, extra = '') => {
 
   await clock.disconnect();
   check('disconnected cleanly', !clock.connected);
+}
+
+// MCU temperature: signed hundredths of a degree, null when unavailable.
+{
+  const clock = new HoppyClock();
+  await clock.connect(fakePort());
+  check('temperature decodes', (await clock.getTemperature()) === 34.12);
+  await clock.disconnect();
+
+  await clock.connect(fakePort({tempCentiC: -250}));
+  check('negative temperature decodes', (await clock.getTemperature()) === -2.5);
+  await clock.disconnect();
+
+  await clock.connect(fakePort({tempCentiC: null}));
+  check('no sample reads as null', (await clock.getTemperature()) === null);
+  await clock.disconnect();
 }
 
 // A device error status must reject rather than resolve.

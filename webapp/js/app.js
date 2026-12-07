@@ -41,6 +41,9 @@ const POLL_MS = 1000;
 /** Age past which a device reading is too old to compare against. */
 const STALE_MS = 4000;
 
+/** How often to re-read the MCU temperature while the Clock tab shows. */
+const TEMP_POLL_MS = 3000;
+
 /** Most log lines kept before the oldest are dropped. */
 const LOG_LIMIT = 200;
 
@@ -58,6 +61,8 @@ const ui = {
   hostDate: el('host-date'),
   drift: el('drift'),
   driftNote: el('drift-note'),
+  mcuTemp: el('mcu-temp'),
+  mcuTempNote: el('mcu-temp-note'),
   log: el('log'),
   clearLog: el('clear-log'),
   alarmList: el('alarm-list'),
@@ -234,6 +239,12 @@ function onTabKey(event) {
 /** Latest device reading: {at: hostMsWhenRead, time: Date} or null. */
 let lastReading = null;
 
+/**
+ * Latest MCU temperature reading: {at: hostMsWhenRead, celsius: number|null}
+ * (null celsius = the device had none to give), or null before the first.
+ */
+let lastTemp = null;
+
 /** Set while a user-initiated command owns the link, to pause polling. */
 let busy = false;
 
@@ -325,6 +336,8 @@ function refresh() {
     ui.drift.className = 'readout__value';
     ui.driftNote.textContent = '';
     ui.dstDevice.textContent = '';
+    lastTemp = null;
+    renderTemp();
   }
 }
 
@@ -369,6 +382,50 @@ function render() {
   ui.driftNote.textContent = seconds === 0 ? 'Within the clock\'s one-second resolution.' : seconds > 0 ? 'The clock is ahead of this computer.' : 'The clock is behind this computer.';
 }
 
+/** Draw the MCU temperature readout from the last reading. */
+function renderTemp() {
+  if (!lastTemp) {
+    ui.mcuTemp.textContent = '-';
+    ui.mcuTempNote.textContent = clock.connected ? 'Reading...' : '';
+    return;
+  }
+  if (lastTemp.celsius === null) {
+    ui.mcuTemp.textContent = '-';
+    ui.mcuTempNote.textContent = 'Not reported (no sample yet, or older firmware).';
+    return;
+  }
+  const unit = document.createElement('span');
+  unit.className = 'readout__unit';
+  unit.textContent = '°C';
+  ui.mcuTemp.replaceChildren(lastTemp.celsius.toFixed(1), ' ', unit);
+  ui.mcuTempNote.textContent = 'Inside the clock\'s chip; runs warmer than the room.';
+}
+
+/** Read the MCU temperature if the last reading has aged out. */
+async function pollTemp() {
+  // Only the Clock tab shows it, so leave the link alone on the others.
+  if (el('panel-clock').hidden) {
+    return;
+  }
+  if (lastTemp && Date.now() - lastTemp.at < TEMP_POLL_MS) {
+    return;
+  }
+  try {
+    // The clock answers with its previous sample and starts the next one, so
+    // the first read after connecting (whose sample may date from boot) only
+    // primes it; the immediate second read is fresh.
+    if (!lastTemp) {
+      await clock.getTemperature();
+    }
+    lastTemp = {at: Date.now(), celsius: await clock.getTemperature()};
+    renderTemp();
+  } catch (err) {
+    if (clock.connected) {
+      log(`could not read the temperature: ${err.message}`, 'err');
+    }
+  }
+}
+
 /** Read the device clock once, tolerating a transient failure. */
 async function poll() {
   if (!clock.connected || busy) {
@@ -383,6 +440,7 @@ async function poll() {
       log(`could not read the clock: ${err.message}`, 'err');
     }
   }
+  await pollTemp();
 }
 
 /** Enable or disable the alarm controls for the current state. */

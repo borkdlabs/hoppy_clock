@@ -24,7 +24,8 @@ editing alarms, light looks, the lamp ids, the LED count and the button song
 without disturbing the rest of the manifest. Sound upload is covered too: PCM
 encoding, a CRC-32 check against a known vector, the chunked stream arriving
 byte for byte, and a cancel part-way leaving nothing committed. Clearing the
-alarm table, lighting a single LED, and both wipe scopes are covered too.
+alarm table, lighting a single LED, both wipe scopes, and decoding the MCU
+temperature (including a device with no sample to give) are covered too.
 
 ```bash
 cd webapp/dev
