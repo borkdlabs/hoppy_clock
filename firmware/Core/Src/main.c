@@ -134,7 +134,6 @@ int main(void)
   hoppy_clock_init();
 
   while (1) {
-    // float temperature = get_mcu_temp(); // TODO: Internal temp reading.
     hoppy_clock_run();
     /* USER CODE END WHILE */
 

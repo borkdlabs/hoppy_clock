@@ -25,6 +25,7 @@
 #include "dst.h"
 #include "light.h"
 #include "manifest.h"
+#include "mcu_temp_hal_adc.h"
 #include "rtc.h"
 #include "sound.h"
 #include "usbd_cdc_if.h"
@@ -435,6 +436,34 @@ static void handle_wipe(const uint8_t *p, uint8_t len) {
   send_frame(USB_CMD_WIPE, &status, 1u);
 }
 
+static void handle_get_temp(void) {
+  // Reply with the cached sample, then start the next conversion so the
+  // following request reads a fresh one. A launch that finds the previous
+  // conversion still in flight is harmless (HAL_BUSY).
+  const float temp_c = get_mcu_temp();
+  (void)mcu_temp_start();
+
+  // get_mcu_temp() reads exactly 0 until the first sample lands.
+  if (temp_c == 0.0f) {
+    const uint8_t status = USB_CMD_STATUS_ERR;
+    send_frame(USB_CMD_GET_TEMP, &status, 1u);
+    return;
+  }
+
+  // Hundredths of a degree, rounded half away from zero, clamped to int16.
+  const float c = temp_c * 100.0f;
+  int32_t centi = (int32_t)(c + ((c < 0.0f) ? -0.5f : 0.5f));
+  if (centi > INT16_MAX) {
+    centi = INT16_MAX;
+  } else if (centi < INT16_MIN) {
+    centi = INT16_MIN;
+  }
+  const uint16_t wire = (uint16_t)(int16_t)centi;
+  const uint8_t resp[3] = {USB_CMD_STATUS_OK, (uint8_t)wire,
+                           (uint8_t)(wire >> 8)};
+  send_frame(USB_CMD_GET_TEMP, resp, sizeof(resp));
+}
+
 static void dispatch(uint8_t cmd, const uint8_t *payload, uint8_t len) {
   switch (cmd) {
   case USB_CMD_PING: {
@@ -501,6 +530,9 @@ static void dispatch(uint8_t cmd, const uint8_t *payload, uint8_t len) {
     break;
   case USB_CMD_WIPE:
     handle_wipe(payload, len);
+    break;
+  case USB_CMD_GET_TEMP:
+    handle_get_temp();
     break;
   default: {
     const uint8_t status = USB_CMD_STATUS_ERR; // Unknown command.

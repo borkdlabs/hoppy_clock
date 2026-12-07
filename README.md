@@ -322,6 +322,7 @@ python main.py <command> [options]     # add -p COM7 (or /dev/ttyACM0) to pick t
 | Command                           | Description                                                             |
 |-----------------------------------|-------------------------------------------------------------------------|
 | `set-time`                        | Sync the RTC to the host's local time and daylight saving rule          |
+| `get-temp`                        | Read the MCU's internal (die) temperature                               |
 | `add-alarm` / `set-alarm`         | Add an alarm (e.g. `--at 08:00 --days weekdays`) / replace all with one |
 | `remove-alarm N` / `clear-alarms` | Delete one alarm by index / delete all                                  |
 | `list-alarms`                     | Show alarms, lights, the lamp and LED count                             |
