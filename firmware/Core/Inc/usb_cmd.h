@@ -73,6 +73,13 @@
 // Factory reset: wipe the flash (config + sounds) back to blank defaults.
 #define USB_CMD_WIPE 0x50u // Payload: [full (1 B): 0 index only, 1 scrub data].
 
+// Diagnostics.
+// GET_TEMP: no payload, replies [status + MCU die temperature as int16 LE in
+// hundredths of a degree C]. Replies with the last sample and starts the next
+// conversion, so each reading is as old as the previous request. ERR (status
+// only) before any sample has landed.
+#define USB_CMD_GET_TEMP 0x60u
+
 // Response status codes (payload[0] of a response frame).
 #define USB_CMD_STATUS_OK 0x00u
 #define USB_CMD_STATUS_ERR 0x01u
