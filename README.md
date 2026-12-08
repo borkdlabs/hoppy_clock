@@ -153,6 +153,7 @@ see [Acknowledgements](#acknowledgements).
  -> PLLSAI1 -> 48 MHz ADC clock
 
 HSI48 -> 48 MHz USB clock
+    (RCC: CRS SYNC Source USB)
 
 32.768 kHz Low Speed External (LSE)
      -> 32.768 kHz RTC
