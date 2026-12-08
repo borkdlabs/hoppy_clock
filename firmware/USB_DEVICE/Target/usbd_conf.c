@@ -91,20 +91,7 @@ void HAL_PCD_MspInit(PCD_HandleTypeDef* pcdHandle)
     HAL_NVIC_SetPriority(USB_IRQn, 3, 0);
     HAL_NVIC_EnableIRQ(USB_IRQn);
   /* USER CODE BEGIN USB_MspInit 1 */
-    // HSI48 alone is not accurate enough for USB full speed (+-0.25%). CRS trims
-    // it against the host's start-of-frame packets (one per 1 ms). Defaults are
-    // for 48 MHz / 1 kHz. Configured once: CRS keeps its settings and trim
-    // through STOP2 and resumes when SystemClock_Config restarts HSI48.
-    // Remove this if CRS gets enabled in the .ioc (RCC > CRS SYNC > USB).
-    __HAL_RCC_CRS_CLK_ENABLE();
-    RCC_CRSInitTypeDef crs = {0};
-    crs.Prescaler = RCC_CRS_SYNC_DIV1;
-    crs.Source = RCC_CRS_SYNC_SOURCE_USB;
-    crs.Polarity = RCC_CRS_SYNC_POLARITY_RISING;
-    crs.ReloadValue = RCC_CRS_RELOADVALUE_DEFAULT;
-    crs.ErrorLimitValue = RCC_CRS_ERRORLIMIT_DEFAULT;
-    crs.HSI48CalibrationValue = RCC_CRS_HSI48CALIBRATION_DEFAULT;
-    HAL_RCCEx_CRSConfig(&crs);
+
   /* USER CODE END USB_MspInit 1 */
   }
 }
