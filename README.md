@@ -150,7 +150,9 @@ see [Acknowledgements](#acknowledgements).
  -> 80 MHz HCLK
      -> 80 MHz APB1 (Maxed) -> 80 MHz APB1 Timer
      -> 80 MHz APB2 (Maxed) -> 80 MHz APB2 Timer
- -> PLLSAI1 -> 48 MHz USB & ADC clock
+ -> PLLSAI1 -> 48 MHz ADC clock
+
+HSI48 -> 48 MHz USB clock
 
 32.768 kHz Low Speed External (LSE)
      -> 32.768 kHz RTC
