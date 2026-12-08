@@ -42,7 +42,52 @@ PCD_HandleTypeDef hpcd_USB_FS;
 void Error_Handler(void);
 
 /* USER CODE BEGIN 0 */
+/**
+ * @brief Clock USB from HSI48, trimmed by CRS to the host's 1 ms SOF.
+ *
+ * Replaces the .ioc's USB clock (PLLSAI1 from MSI, which MSI PLL mode locks to
+ * the 32.768 kHz LSE crystal). That chain made USB accuracy depend on the LSE,
+ * which runs at low drive and can be pulled off by a finger near the crystal,
+ * drifting USB out of tolerance and dropping the link. HSI48 + CRS takes its
+ * timing from the host instead, so the LSE no longer matters to USB.
+ *
+ * Kept here, in USER CODE, so a CubeMX regen of the .ioc does not undo it. It
+ * runs after PeriphCommonClock_Config (at boot from HAL_PCD_MspInit, after
+ * STOP2 from power_idle), overriding the USB mux that call sets. HSI48 is
+ * stopped by hardware in STOP2, so the wake path must call this again.
+ * PLLSAI1 still feeds the ADC.
+ */
+void USB_ClockConfig(void)
+{
+  RCC_OscInitTypeDef osc = {0};
+  osc.OscillatorType = RCC_OSCILLATORTYPE_HSI48;
+  osc.HSI48State = RCC_HSI48_ON;
+  osc.PLL.PLLState = RCC_PLL_NONE;
+  if (HAL_RCC_OscConfig(&osc) != HAL_OK)
+  {
+    Error_Handler();
+  }
 
+  RCC_PeriphCLKInitTypeDef clk = {0};
+  clk.PeriphClockSelection = RCC_PERIPHCLK_USB;
+  clk.UsbClockSelection = RCC_USBCLKSOURCE_HSI48;
+  if (HAL_RCCEx_PeriphCLKConfig(&clk) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+  // CRS trims HSI48 against the USB start-of-frame (one per 1 ms). Defaults
+  // match 48 MHz / 1 kHz.
+  __HAL_RCC_CRS_CLK_ENABLE();
+  RCC_CRSInitTypeDef crs = {0};
+  crs.Prescaler = RCC_CRS_SYNC_DIV1;
+  crs.Source = RCC_CRS_SYNC_SOURCE_USB;
+  crs.Polarity = RCC_CRS_SYNC_POLARITY_RISING;
+  crs.ReloadValue = RCC_CRS_RELOADVALUE_DEFAULT;
+  crs.ErrorLimitValue = RCC_CRS_ERRORLIMIT_DEFAULT;
+  crs.HSI48CalibrationValue = RCC_CRS_HSI48CALIBRATION_DEFAULT;
+  HAL_RCCEx_CRSConfig(&crs);
+}
 /* USER CODE END 0 */
 
 /* Exported function prototypes ----------------------------------------------*/
@@ -68,11 +113,22 @@ extern void SystemClock_Config(void);
 
 void HAL_PCD_MspInit(PCD_HandleTypeDef* pcdHandle)
 {
+  RCC_PeriphCLKInitTypeDef PeriphClkInit = {0};
   if(pcdHandle->Instance==USB)
   {
   /* USER CODE BEGIN USB_MspInit 0 */
-
+    USB_ClockConfig();
   /* USER CODE END USB_MspInit 0 */
+
+  /** Initializes the peripherals clock
+  */
+    PeriphClkInit.PeriphClockSelection = RCC_PERIPHCLK_USB;
+    PeriphClkInit.UsbClockSelection = RCC_USBCLKSOURCE_HSI48;
+    if (HAL_RCCEx_PeriphCLKConfig(&PeriphClkInit) != HAL_OK)
+    {
+      Error_Handler();
+    }
+
     /* Peripheral clock enable */
     __HAL_RCC_USB_CLK_ENABLE();
 
