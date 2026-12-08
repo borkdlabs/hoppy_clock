@@ -26,11 +26,10 @@
 
 /** STM32 external references. ************************************************/
 
-// Re-run on wake from STOP2 (all PLLs are lost, clock falls back to MSI).
-// SystemClock_Config re-locks the main PLL (SYSCLK), PeriphCommonClock_Config
-// re-locks PLLSAI1, which feeds the USB and ADC clocks.
+// Re-run on wake from STOP2 (all PLLs and HSI48 are lost, clock falls back to
+// MSI). SystemClock_Config re-locks the main PLL (SYSCLK) and restarts HSI48
+// (USB clock) and CRS, which trims HSI48 to the host's USB frames.
 extern void SystemClock_Config(void);
-extern void PeriphCommonClock_Config(void);
 extern USBD_HandleTypeDef hUsbDeviceFS;
 extern PCD_HandleTypeDef hpcd_USB_FS;
 
@@ -110,17 +109,21 @@ void power_idle(void) {
 
   // Deep sleep (STOP2): clocks off, SRAM retained (~uA). Wakes on the RTC alarm
   // (the next armed alarm) or a button press (EXTI4). SysTick is off during
-  // STOP2 and all PLLs are lost, so re-lock the 80 MHz system clock (SYSCLK)
-  // and PLLSAI1 (USB + ADC), then resume the HAL tick on wake before returning
-  // to the loop. Restoring PLLSAI1 lets USB enumerate after a button/alarm
-  // wake.
+  // STOP2 and all PLLs and HSI48 are lost, so re-lock the 80 MHz system clock
+  // (SYSCLK) with HSI48 (USB) and PLLSAI1 (ADC), then resume the HAL tick on
+  // wake before returning to the loop. Restoring HSI48 lets USB enumerate after
+  // a button/alarm wake.
   HAL_SuspendTick();
   HAL_PWREx_EnterSTOP2Mode(PWR_STOPENTRY_WFI);
   // Unmask straight after the wake, so the interrupt that woke us is serviced
   // here (on the MSI clock, as it was before the masking was added).
   __enable_irq();
   SystemClock_Config();
-  PeriphCommonClock_Config();
+  // PLLSAI1 is configured once, in HAL_ADC_MspInit. STOP2 clears its enable bit
+  // but keeps its settings, so switching it back on restores the ADC clock.
+  __HAL_RCC_PLLSAI1_ENABLE();
+  while (!__HAL_RCC_GET_FLAG(RCC_FLAG_PLLSAI1RDY)) {
+  }
   HAL_ResumeTick();
 
   // Back awake with the USB clock restored: re-assert the pull-up so a host
