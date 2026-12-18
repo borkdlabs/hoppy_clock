@@ -73,4 +73,5 @@ Manual corrections:
       edge cut for better wiring.
     - Split the `WS2812B breakout` to supply external off-board WS2812B LEDs via
       USB (VBUS) only to prevent excessive backup supply drain.
+    - Swap `Backup supply` from JST XH to JST GH connector.
 - Order date: **_TBD_**.
