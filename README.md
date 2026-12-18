@@ -607,6 +607,12 @@ This project uses the following open-source software components:
     - Licensed under the `3-Clause BSD License`.
         - See
           [`LICENSE.txt`](firmware/Drivers/STM32L4xx_HAL_Driver/LICENSE.txt).
+- **Lucide** icons (v1.94.0), Lucide Icons and Contributors, used in the web
+  app (`contrast`, `sun`, `lightbulb`, `bell`, `rotate-ccw`).
+    - Licensed under the `ISC License`.
+    - The `clock`, `moon` and `music` icons are derived from **Feather**, Cole
+      Bemis, and licensed under the `MIT License`.
+        - See [`LICENSE-lucide.txt`](webapp/LICENSE-lucide.txt) for both.
 
 > STMicroelectronics are trademarks of their respective owners. Use of these
 > names does **not** imply any endorsement by the trademark holders.

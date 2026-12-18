@@ -1,50 +1,112 @@
-/* Hoppy Clock USB configuration UI. */
+/* Hoppy Clock USB configuration UI.
+
+   "Dusk and dawn": a soft sunrise apricot by day, and a deep plum night with
+   a warm amber glow after dark. The dark side keeps blue light low, since it
+   is likely to be opened at the bedside.
+
+   Light and dark come from one set of tokens through light-dark(). The page
+   follows the system unless js/theme.js pins it with data-theme on <html>.
+   To try another palette, only this :root block needs to change. */
 
 :root {
   color-scheme: light dark;
 
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --border: #dfe3e8;
-  --text: #1a1d21;
-  --text-dim: #5f6874;
-  --accent: #2f6fdd;
-  --accent-text: #ffffff;
-  --ok: #1a7f4b;
-  --warn: #9a6400;
-  --err: #b3261e;
-  --warn-bg: #fff8e6;
+  /* Surfaces, from the page back to raised rows. */
+  --bg: light-dark(#fbf5ef, #15121d);
+  --surface: light-dark(#ffffff, #1f1a2a);
+  --surface-sunk: light-dark(#f7efe8, #1a1624);
+  --row: light-dark(#fdf8f4, #251f32);
+  --border: light-dark(#eee2d7, #332b42);
+  --border-strong: light-dark(#e0cfc0, #463b58);
 
-  --radius: 10px;
+  /* Text. */
+  --text: light-dark(#2e2430, #f3eae4);
+  --text-dim: light-dark(#7a6a72, #a99db0);
+
+  /* Accent: apricot by day, amber lamp-glow by night. */
+  --accent: light-dark(#c2583d, #f2b36b);
+  --accent-hover: light-dark(#a94a31, #f6c387);
+  --accent-text: light-dark(#ffffff, #2a1a10);
+  --accent-soft: light-dark(#fbe6dc, #3a2c2a);
+  --accent-ring: light-dark(rgb(194 88 61 / 28%), rgb(242 179 107 / 30%));
+
+  /* Status. */
+  --ok: light-dark(#2f7d55, #7fd3a4);
+  --ok-bg: light-dark(#e3f2e9, #1d3128);
+  --warn: light-dark(#9a6400, #e8bd5f);
+  --warn-bg: light-dark(#fff4dc, #2e2618);
+  --err: light-dark(#b3352a, #f2928a);
+  --err-bg: light-dark(#fce8e5, #3a2026);
+  --on-err: light-dark(#ffffff, #2a1013);
+
+  /* The sky behind the hero. */
+  --glow-a: light-dark(#ffd9b8, #3b2a4f);
+  --glow-b: light-dark(#fbe3ef, #2a1f3c);
+  --orb-a: light-dark(#ffe1a8, #ffe3b0);
+  --orb-b: light-dark(#f29a6b, #f2b36b);
+  --orb-halo: light-dark(rgb(242 154 107 / 35%), rgb(242 179 107 / 28%));
+
+  /* light-dark() takes colours only, so the shadow is built around one. */
+  --shadow-color: light-dark(rgb(90 60 50 / 7%), rgb(0 0 0 / 28%));
+  --shadow: 0 1px 2px var(--shadow-color), 0 6px 24px var(--shadow-color);
+
+  --font: ui-rounded, "SF Pro Rounded", "Nunito", "Quicksand", system-ui,
+  -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 20px;
   --gap: 1rem;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #14171a;
-    --surface: #1c2024;
-    --border: #2e343b;
-    --text: #e7eaee;
-    --text-dim: #98a2ae;
-    --accent: #5b95f0;
-    --accent-text: #0d1013;
-    --ok: #4bc98a;
-    --warn: #e0ab4a;
-    --err: #f2837a;
-    --warn-bg: #2a2519;
-  }
+/* A choice made with the theme button beats the system setting. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  background: var(--bg);
+}
+
+/* Isolated so the sky below can sit behind the content but above the page
+   background. */
 body {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
   margin: 0;
   padding: 0 var(--gap) 3rem;
   background: var(--bg);
   color: var(--text);
-  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 16px/1.6 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* A soft sky along the top of the page, sunrise or dusk to match the mode. */
+body::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 26rem;
+  z-index: -1;
+  background: radial-gradient(60% 100% at 20% 0%, var(--glow-a), transparent 70%),
+  radial-gradient(50% 90% at 85% 0%, var(--glow-b), transparent 70%);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+::selection {
+  background: var(--accent-soft);
 }
 
 main,
@@ -55,7 +117,16 @@ main,
   margin: 0 auto;
 }
 
-/* Site bar. Bleeds over the body padding so the rule under it runs the full
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Site bar. Bleeds over the body padding so its frosted band runs the full
    width, while its contents line up with the cards below. */
 
 .topbar {
@@ -63,9 +134,10 @@ main,
   top: 0;
   z-index: 10;
   margin: 0 calc(var(--gap) * -1);
-  padding: 0.85rem var(--gap);
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
+  padding: 0.7rem var(--gap);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  backdrop-filter: blur(12px) saturate(1.2);
 }
 
 .topbar__inner {
@@ -77,12 +149,13 @@ main,
 }
 
 .brand {
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--text);
+  color: var(--text-dim);
   text-decoration: none;
+  transition: color 0.2s;
 }
 
 .brand:hover,
@@ -93,64 +166,145 @@ main,
 .topbar__actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.6rem;
+}
+
+/* Theme button: one round icon that cycles auto, light and dark. */
+
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, transform 0.3s var(--ease);
+}
+
+.theme-toggle:hover {
+  color: var(--accent);
+  border-color: var(--border-strong);
+}
+
+.theme-toggle:active {
+  transform: rotate(-20deg) scale(0.94);
+}
+
+.theme-toggle svg {
+  display: none;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+:root:not([data-theme]) .theme-toggle .icon-auto,
+:root[data-theme="light"] .theme-toggle .icon-light,
+:root[data-theme="dark"] .theme-toggle .icon-dark {
+  display: block;
 }
 
 /* What the thing is, before any of the controls for it. */
 
 .hero {
-  padding: 1.6rem 0 1.4rem;
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  padding: 2.4rem 0 1.8rem;
+}
+
+/* The lamp itself: a glowing orb that breathes, like the look of that name. */
+.hero__orb {
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--orb-a), var(--orb-b));
+  box-shadow: 0 0 0 0.6rem color-mix(in srgb, var(--orb-b) 14%, transparent),
+  0 0 3rem 0.5rem var(--orb-halo);
+  animation: breathe 6s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    box-shadow: 0 0 0 0.9rem color-mix(in srgb, var(--orb-b) 10%, transparent),
+    0 0 4rem 1rem var(--orb-halo);
+    transform: scale(1.03);
+  }
 }
 
 .hero h1 {
   margin: 0;
-  font-size: 1.9rem;
+  font-size: 2.2rem;
+  font-weight: 700;
   letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 
 .hero__blurb {
-  max-width: 42rem;
-  margin: 0.5rem 0 0;
+  max-width: 40rem;
+  margin: 0.4rem 0 0;
   color: var(--text-dim);
 }
 
 .hero__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 1.25rem;
-  margin: 0.85rem 0 0;
-  font-size: 0.9rem;
+  gap: 0.5rem;
+  margin: 0.9rem 0 0;
+  font-size: 0.88rem;
 }
 
 .hero__link {
+  padding: 0.25rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
   color: var(--accent);
   font-weight: 600;
   text-decoration: none;
+  transition: border-color 0.2s, background 0.2s;
 }
 
 .hero__link:hover,
 .hero__link:focus-visible {
-  text-decoration: underline;
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 /* A link whose destination does not exist yet. */
-.is-pending {
+.is-pending,
+.is-pending:hover {
+  border-style: dashed;
+  border-color: var(--border);
+  background: none;
   color: var(--text-dim);
-  font-weight: 400;
+  font-weight: 500;
   cursor: default;
 }
 
-.is-pending:hover {
-  text-decoration: none;
-}
+/* Connection pill, with a dot that says the state before the word does. */
 
 .pill {
-  padding: 0.2rem 0.6rem;
-  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.75rem;
   border-radius: 999px;
+  background: var(--surface-sunk);
   font-size: 0.8rem;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.pill::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentcolor;
 }
 
 .pill--idle {
@@ -158,18 +312,32 @@ main,
 }
 
 .pill--busy {
+  background: var(--warn-bg);
   color: var(--warn);
-  border-color: currentcolor;
+}
+
+.pill--busy::before {
+  animation: blink 1s ease-in-out infinite;
 }
 
 .pill--live {
+  background: var(--ok-bg);
   color: var(--ok);
-  border-color: currentcolor;
+}
+
+.pill--live::before {
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, currentcolor 25%, transparent);
 }
 
 .pill--err {
+  background: var(--err-bg);
   color: var(--err);
-  border-color: currentcolor;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
 }
 
 /* Buttons.
@@ -181,22 +349,34 @@ main,
    Size is a separate axis, so a row button can carry any tone. */
 
 .btn {
-  padding: 0.45rem 0.95rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
   background: var(--surface);
   color: var(--text);
   font: inherit;
   font-size: 0.92rem;
+  font-weight: 600;
   cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s,
+  box-shadow 0.2s, transform 0.15s var(--ease);
 }
 
 .btn:hover:not(:disabled) {
   border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
@@ -204,61 +384,87 @@ main,
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-text);
-  font-weight: 600;
+  box-shadow: 0 2px 10px var(--accent-ring);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-text);
+  box-shadow: 0 4px 16px var(--accent-ring);
+}
+
+.btn--primary:disabled {
+  box-shadow: none;
 }
 
 /* Reserved for actions that destroy stored data. */
 .btn--danger {
-  border-color: var(--err);
+  border-color: color-mix(in srgb, var(--err) 45%, transparent);
   color: var(--err);
-  font-weight: 600;
 }
 
 .btn--danger:hover:not(:disabled) {
   background: var(--err);
-  color: var(--surface);
   border-color: var(--err);
+  color: var(--on-err);
 }
 
 /* Quiet: no frame until you reach for it. */
 .btn--ghost {
   border-color: transparent;
   background: none;
-  font-weight: 400;
+  font-weight: 500;
   color: var(--text-dim);
 }
 
 .btn--ghost:hover:not(:disabled) {
-  border-color: var(--border);
-  color: var(--text);
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 /* For rows and card headings, where a full-size button would dominate. */
 .btn--sm {
-  padding: 0.15rem 0.55rem;
-  font-size: 0.78rem;
+  padding: 0.25rem 0.8rem;
+  font-size: 0.8rem;
 }
 
-/* Tabs. */
+/* Tabs: a soft segmented control. */
 
 .tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.15rem;
+  gap: 0.25rem;
   margin: 0 0 var(--gap);
-  border-bottom: 1px solid var(--border);
+  padding: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-sunk);
 }
 
 .tab {
-  padding: 0.55rem 0.95rem;
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
   border: none;
-  border-bottom: 2px solid transparent;
+  border-radius: 999px;
   background: none;
   color: var(--text-dim);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 600;
   cursor: pointer;
+  transition: background 0.25s var(--ease), color 0.2s, box-shadow 0.25s;
+}
+
+.tab svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: none;
 }
 
 .tab:hover {
@@ -266,23 +472,25 @@ main,
 }
 
 .tab[aria-selected="true"] {
+  background: var(--surface);
   color: var(--accent);
-  border-bottom-color: var(--accent);
+  box-shadow: var(--shadow);
 }
 
 .tab:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -4px;
+  outline-offset: -2px;
 }
 
 /* Cards. */
 
 .card {
   margin: 0 0 var(--gap);
-  padding: 1.1rem 1.25rem 1.25rem;
+  padding: 1.35rem 1.5rem 1.5rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: opacity 0.3s, filter 0.3s;
 }
 
 /* Two or more buttons in a card heading stay grouped on the right. */
@@ -296,33 +504,55 @@ main,
   align-items: center;
   justify-content: space-between;
   gap: var(--gap);
-  margin: 0 0 0.75rem;
-  font-size: 0.8rem;
+  margin: 0 0 0.6rem;
+  font-size: 1.15rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-dim);
+  letter-spacing: -0.01em;
+  color: var(--text);
 }
 
 .card--warn {
-  border-color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 40%, transparent);
   background: var(--warn-bg);
 }
 
 .card--warn h2 {
   color: var(--warn);
-  font-size: 1rem;
-  letter-spacing: normal;
-  text-transform: none;
 }
 
+/* Connection steps, numbered in soft circles. */
+
 .steps {
-  margin: 0;
-  padding-left: 1.2rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  position: relative;
+  padding-left: 2.4rem;
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0.05rem;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 700;
 }
 
 .steps li + li {
-  margin-top: 0.35rem;
+  margin-top: 0.7rem;
 }
 
 .note {
@@ -332,48 +562,63 @@ main,
 }
 
 code {
-  padding: 0.05em 0.35em;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-  font-size: 0.88em;
+  padding: 0.1em 0.4em;
+  border-radius: 6px;
+  background: var(--surface-sunk);
+  border: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 0.84em;
 }
 
-/* Time readout. */
+/* Time readout: four soft tiles. */
 
 .readout {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  gap: var(--gap);
+  gap: 0.75rem;
 }
 
 .readout__item {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.2rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius);
+  background: var(--row);
+  border: 1px solid var(--border);
+}
+
+/* The clock's own time leads. */
+.readout__item:first-child {
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+
+.readout__item:first-child .readout__value {
+  color: var(--accent);
 }
 
 .readout__label {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-dim);
 }
 
 .readout__value {
-  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-  font-size: 1.7rem;
+  font-size: 1.85rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
   line-height: 1.15;
 }
 
 .readout__unit {
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 0.95rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .readout__sub {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
 }
@@ -398,7 +643,7 @@ code {
   gap: 0.85rem;
   flex-wrap: wrap;
   margin-top: 1.25rem;
-  padding-top: 1rem;
+  padding-top: 1.1rem;
   border-top: 1px solid var(--border);
 }
 
@@ -407,7 +652,7 @@ code {
 }
 
 .dst {
-  margin-top: 1rem;
+  margin-top: 1.1rem;
 }
 
 /* Row lists: alarms, light looks and sound slots share one shape. */
@@ -417,7 +662,7 @@ code {
 .sounds {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.5rem;
   margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
@@ -429,10 +674,18 @@ code {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 0.1rem 0.9rem;
-  padding: 0.6rem 0.75rem;
+  gap: 0.1rem 1rem;
+  padding: 0.75rem 0.9rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  background: var(--row);
+  transition: border-color 0.2s, opacity 0.2s;
+}
+
+.alarm:hover,
+.light:hover,
+.sound:hover {
+  border-color: var(--border-strong);
 }
 
 /* The action sits on the right, spanning both rows of the item. */
@@ -449,18 +702,30 @@ code {
   opacity: 0.55;
 }
 
+.sound--empty {
+  border-style: dashed;
+  background: none;
+}
+
 /* Alarms. */
 
 .alarm__time {
   grid-row: 1 / 3;
-  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-  font-size: 1.3rem;
+  min-width: 5.5rem;
+  font-size: 1.45rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--accent);
+}
+
+.alarm--off .alarm__time {
+  color: var(--text-dim);
 }
 
 .alarm__when {
   grid-column: 2;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 600;
 }
 
@@ -472,18 +737,20 @@ code {
 
 /* Lights. */
 
-/* A dot of the colour the look settles on, brightness included. */
+/* A glowing dot of the colour the look settles on, brightness included. */
 .light__swatch {
+  position: relative;
   grid-row: 1 / 3;
-  width: 1.9rem;
-  height: 1.9rem;
-  border: 1px solid var(--border);
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 2px solid var(--surface);
   border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--border), 0 2px 10px rgb(0 0 0 / 12%);
 }
 
 .light__name {
   grid-column: 2;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 600;
   text-transform: capitalize;
 }
@@ -497,15 +764,27 @@ code {
 /* Sounds. */
 
 .sound__id {
+  display: grid;
+  place-items: center;
   grid-row: 1 / 3;
-  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-  font-size: 1.3rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.sound--empty .sound__id {
+  background: var(--surface-sunk);
+  color: var(--text-dim);
 }
 
 .sound__name {
   grid-column: 2;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 600;
 }
 
@@ -518,14 +797,15 @@ code {
 /* Blocks inside a card: the lamp pickers, the LED chain. */
 
 .subsection {
-  margin-top: 1.1rem;
-  padding-top: 0.9rem;
+  margin-top: 1.3rem;
+  padding-top: 1.1rem;
   border-top: 1px solid var(--border);
 }
 
 .subsection__title {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 1rem;
+  font-weight: 700;
 }
 
 .subsection .note {
@@ -536,29 +816,102 @@ code {
   align-items: flex-end;
 }
 
-/* Add-alarm form. */
+/* Disclosures: the add/edit forms and their "more" sections. */
 
 .adder {
-  margin-top: 1.1rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--border);
+  margin-top: 1.3rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--row);
 }
 
-.adder summary {
-  cursor: pointer;
-  font-size: 0.9rem;
-  font-weight: 600;
+.adder > summary {
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius);
+  font-size: 0.95rem;
+  font-weight: 700;
   color: var(--accent);
 }
 
+.adder > summary:hover {
+  background: var(--accent-soft);
+}
+
+.adder[open] > summary {
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.adder > form {
+  padding: 0 1rem 1rem;
+}
+
+.adder summary,
+.adder__more summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.adder summary::-webkit-details-marker,
+.adder__more summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A plus that turns into a cross on the main form, a chevron on the rest. */
+.adder > summary::before {
+  content: "+";
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 1.05rem;
+  line-height: 1;
+  transition: transform 0.25s var(--ease);
+}
+
+.adder[open] > summary::before {
+  transform: rotate(45deg);
+}
+
 .adder__more {
-  margin-top: 0.9rem;
+  margin-top: 1rem;
 }
 
 .adder__more summary {
-  font-weight: 400;
+  width: fit-content;
+  font-size: 0.88rem;
+  font-weight: 600;
   color: var(--text-dim);
 }
+
+.adder__more summary:hover {
+  color: var(--text);
+}
+
+.adder__more summary::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  margin: 0 0.15rem;
+  border-right: 2px solid currentcolor;
+  border-bottom: 2px solid currentcolor;
+  transform: rotate(-45deg);
+  transition: transform 0.2s var(--ease);
+}
+
+.adder__more[open] summary::before {
+  transform: rotate(45deg);
+}
+
+/* Fields. */
 
 .field-row {
   display: flex;
@@ -570,69 +923,239 @@ code {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.3rem;
 }
 
 .field__label {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-dim);
 }
 
-.days {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem 0.9rem;
-  margin: 0.9rem 0 0;
-  padding: 0.7rem 0.85rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.days legend {
-  padding: 0 0.3rem;
-}
-
-.days label,
-.inline {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.9rem;
-}
-
 input[type="time"],
 input[type="number"],
+input[type="text"],
 select {
-  padding: 0.4rem 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  min-height: 2.5rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text);
   font: inherit;
   font-size: 0.92rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+input[type="time"]:hover,
+input[type="number"]:hover,
+input[type="text"]:hover,
+select:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-strong));
+}
+
+input[type="time"]:focus,
+input[type="number"]:focus,
+input[type="text"]:focus,
+select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+  outline: none;
 }
 
 input[type="number"] {
   width: 7.5rem;
 }
 
-progress {
-  width: 100%;
-  height: 0.5rem;
-  margin-top: 0.75rem;
+input[type="time"] {
+  font-variant-numeric: tabular-nums;
+}
+
+input::placeholder {
+  color: var(--text-dim);
+  opacity: 0.7;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
   accent-color: var(--accent);
+}
+
+/* Day picker: each day is a round chip that fills when chosen. */
+
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  border: none;
+}
+
+.days legend {
+  margin-bottom: 0.45rem;
+  padding: 0;
+}
+
+.days label {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 3.2rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-dim);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+/* The box itself stays in the page for keyboards and screen readers. */
+.days input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.days label:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.days label:has(input:checked) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.days label:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* On/off checkboxes read as switches. */
+
+.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.inline input[type="checkbox"] {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 2.5rem;
+  height: 1.45rem;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: background 0.25s var(--ease);
+}
+
+.inline input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  top: 0.18rem;
+  left: 0.18rem;
+  width: 1.09rem;
+  height: 1.09rem;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+  transition: transform 0.25s var(--ease);
+}
+
+.inline input[type="checkbox"]:checked {
+  background: var(--accent);
+}
+
+.inline input[type="checkbox"]:checked::before {
+  transform: translateX(1.05rem);
+}
+
+/* Native pickers, rounded to match. */
+
+input[type="color"] {
+  width: 3.4rem;
+  height: 2.5rem;
+  padding: 0.2rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+input[type="color"]::-webkit-color-swatch {
+  border: none;
+  border-radius: 7px;
+}
+
+input[type="color"]::-moz-color-swatch {
+  border: none;
+  border-radius: 7px;
 }
 
 input[type="file"] {
   max-width: 100%;
+  color: var(--text-dim);
+  font: inherit;
   font-size: 0.88rem;
 }
 
-input[type="color"] {
-  width: 4rem;
-  height: 2.3rem;
-  padding: 0.15rem;
+input[type="file"]::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+input[type="file"]::file-selector-button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+progress {
+  width: 100%;
+  height: 0.6rem;
+  margin-top: 1rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  overflow: hidden;
+  appearance: none;
+}
+
+progress::-webkit-progress-bar {
+  background: var(--surface-sunk);
+  border-radius: 999px;
+}
+
+progress::-webkit-progress-value {
+  background: linear-gradient(90deg, var(--orb-b), var(--accent));
+  border-radius: 999px;
+  transition: width 0.3s;
+}
+
+progress::-moz-progress-bar {
+  background: linear-gradient(90deg, var(--orb-b), var(--accent));
+  border-radius: 999px;
 }
 
 /* The day picker and the day-of-month field swap on the repeat mode, and both
@@ -641,15 +1164,18 @@ input[type="color"] {
   display: none !important;
 }
 
-/* Log. */
+/* Log: a quiet inset well. */
 
 .log {
   max-height: 15rem;
   margin: 0;
+  padding: 0.8rem 1rem;
   overflow-y: auto;
-  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-  font-size: 0.82rem;
-  line-height: 1.6;
+  border-radius: var(--radius);
+  background: var(--surface-sunk);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  line-height: 1.65;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -669,25 +1195,39 @@ input[type="color"] {
 
 .log__time {
   color: var(--text-dim);
+  opacity: 0.8;
 }
 
-/* Idle (disconnected) state: dim the parts that need a live device, and show
-   the connection instructions only while they are still relevant. */
+/* Idle (disconnected) state: soften the parts that need a live device, and
+   show the connection instructions only while they are still relevant. */
 
 body:not(.is-connected) #time-card,
 body:not(.is-connected) #alarm-card,
 body:not(.is-connected) #light-card,
 body:not(.is-connected) #sound-card,
 body:not(.is-connected) #reset-card {
-  opacity: 0.55;
+  opacity: 0.6;
+  filter: saturate(0.6);
 }
 
 body.is-connected #connect-card {
   display: none;
 }
 
+/* The way in gets the accent, since nothing else works until it is done. */
+#connect-card {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+  background: radial-gradient(120% 140% at 100% 0%, var(--accent-soft), transparent 55%),
+  var(--surface);
+}
+
+/* The one irreversible card is marked as such. */
+#reset-card h2 {
+  color: var(--err);
+}
+
 .foot {
-  padding-top: 1.5rem;
+  padding-top: 2rem;
   font-size: 0.84rem;
   text-align: center;
 }
@@ -702,10 +1242,12 @@ body.is-connected #connect-card {
 
 .foot a {
   color: var(--text-dim);
+  text-decoration: none;
 }
 
 .foot a:hover {
   color: var(--accent);
+  text-decoration: underline;
 }
 
 .foot__note {
@@ -713,4 +1255,45 @@ body.is-connected #connect-card {
   margin: 0.4rem auto 0;
   color: var(--text-dim);
   opacity: 0.8;
+}
+
+/* Small screens: stack the hero and let rows breathe. */
+
+@media (max-width: 36rem) {
+  .hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    padding-top: 1.6rem;
+  }
+
+  .hero__orb {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .hero h1 {
+    font-size: 1.8rem;
+  }
+
+  .card {
+    padding: 1.1rem 1.1rem 1.25rem;
+  }
+
+  .tabs {
+    border-radius: var(--radius);
+  }
+
+  .tab {
+    border-radius: var(--radius-sm);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
