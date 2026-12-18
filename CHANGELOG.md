@@ -7,8 +7,8 @@
 
 <!-- TOC -->
 * [Changelog](#changelog)
-  * [v0.1.0-alpha (2026-07-25)](#v010-alpha--2026-07-25-)
-  * [v0.1.0 (TBD)](#v010--tbd-)
+    * [v0.1.0-alpha (2026-07-25)](#v010-alpha--2026-07-25-)
+    * [v0.1.0 (TBD)](#v010--tbd-)
 <!-- TOC -->
 
 </details>
