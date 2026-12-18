@@ -2,6 +2,17 @@
 # arm_gcc_build.yaml
 #
 # Build via CMake with ARM GCC using CMakeLists.txt in the firmware/ directory.
+#
+# Firmware file naming:
+#   Push/pull request: <project>-<commit hash>.{elf,hex,bin}
+#   Release:           <project>-<version>-<commit hash>.{elf,hex,bin}
+#
+# Release files are also attached to the GitHub release.
+#
+# Releases fail if the release tag and the latest (bottom) CHANGELOG.md entry
+# do not have the same version, e.g. tag v0.1.0 and "## [v0.1.0 (...)](...)".
+# Only plain vX.Y.Z tags pass: the check drops a suffix such as -alpha from
+# the CHANGELOG heading, so a pre-release tag never matches.
 ################################################################################
 
 name: ARM GCC CMake build
@@ -31,6 +42,8 @@ on:
       - ".github/workflows/arm_gcc_build.yaml" # Workflow file.
     branches:
       - main
+  release:
+    types: [published]
 
 jobs:
   build:
@@ -40,6 +53,32 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
+          # Build the pull request's own commit instead of the temporary merge
+          # commit, so the hash in the file names is a real commit. Empty (use
+          # the default) for all other events.
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Check release version
+        if: github.event_name == 'release'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          changelog_version="$(sed -nE 's/^## \[(v[0-9]+\.[0-9]+\.[0-9]+)[^0-9.].*/\1/p' CHANGELOG.md | tail -n 1)"
+
+          echo "Release tag:     $RELEASE_TAG"
+          echo "CHANGELOG.md:    $changelog_version"
+
+          if [[ "$changelog_version" != "$RELEASE_TAG" ]]; then
+            echo "::error::Release tag and CHANGELOG.md versions do not match."
+            exit 1
+          fi
+
+      - name: Set firmware ID
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }} # Empty if not a release.
+        run: |
+          hash="$(git rev-parse --short=7 HEAD)"
+          echo "FIRMWARE_ID=${RELEASE_TAG:+$RELEASE_TAG-}$hash" >> "$GITHUB_ENV"
 
       - name: Install ARM toolchain
         run: |
@@ -59,11 +98,40 @@ jobs:
         working-directory: ./build
         run: make
 
+      - name: Add firmware ID to file names
+        working-directory: ./build
+        run: |
+          for file in *.elf *.hex *.bin; do
+            mv "$file" "${file%.*}-$FIRMWARE_ID.${file##*.}"
+          done
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Binaries
+          name: Binaries-${{ env.FIRMWARE_ID }}
+          if-no-files-found: error
           path: |
             build/*.elf
             build/*.hex
             build/*.bin
+
+  # Separate job so only releases get write access to the repo.
+  attach_to_release:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: firmware
+          merge-multiple: true
+
+      - name: Attach firmware to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$RELEASE_TAG" firmware/* --clobber
